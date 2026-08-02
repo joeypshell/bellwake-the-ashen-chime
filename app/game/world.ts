@@ -1,0 +1,487 @@
+import type { Cutscene, GameMap } from "./types";
+
+export const WALKABLE_TILES = new Set([".", "=", ",", ":", "+", "*"]);
+
+const scenes: Cutscene[] = [
+  {
+    id: "opening",
+    title: "ACT I · THE FIRST TOLL",
+    lines: [
+      { speaker: "Narration", text: "For three hundred years, the Meridian Bell has gathered painful memories and buried them beneath the bright roads of Orison." },
+      { speaker: "Mira", portrait: "mira", text: "First bell wakes the road. Second wakes the river. Third wakes the names we carry." },
+      { speaker: "Talan", portrait: "talan", text: "Ring it cleanly. Chancellor Savren is listening from the capital relay." },
+      { speaker: "Quill", portrait: "quill", text: "No pressure, then. Only history, government, and an unusually judgmental bell." },
+      { speaker: "Senna", portrait: "senna", text: "Don't ring it." },
+      { speaker: "Mira", portrait: "mira", text: "Senna? You crossed a guarded square to heckle a festival?" },
+      { speaker: "Senna", portrait: "senna", text: "The bell isn't empty. Something underneath keeps saying my name." },
+      { speaker: "Narration", text: "The rope moves by itself. One gray note splits the morning, and shadows spill from the bell's new crack." },
+      { speaker: "Savren", text: "Bellwarden Talan. The Hush Vault has failed. Recover its Dawn Shard before night, or every buried memory in Orison will wake hungry." },
+      { speaker: "Talan", portrait: "talan", text: "By the Warden's oath, I will." },
+      { speaker: "Senna", portrait: "senna", text: "He answered too quickly. So did you." },
+      { speaker: "Mira", portrait: "mira", text: "Argue on the road. People here need the shadows put down—and then they need answers." },
+      { speaker: "Quill", portrait: "quill", text: "Four travelers, one terrible order. That's almost a song." },
+    ],
+  },
+  {
+    id: "briefing",
+    lines: [
+      { speaker: "Archivist Edda", text: "The Hush Vault lies north through Brackenreach. Its roots drank the memories the Bell removed from us." },
+      { speaker: "Senna", portrait: "senna", text: "Removed—or stole?" },
+      { speaker: "Edda", text: "Ask that after you survive the answer. Touch the silver inscription before the inner grove; it opens the seal." },
+      { speaker: "Talan", portrait: "talan", text: "We return with the Dawn Shard. No detours." },
+      { speaker: "Quill", portrait: "quill", text: "A detour is just a road that disagrees with authority." },
+    ],
+  },
+  {
+    id: "bracken_foreshadow",
+    lines: [
+      { speaker: "Senna", portrait: "senna", text: "These trees remember axes. Not pain—orders. A man's voice saying, ‘One village is acceptable.’" },
+      { speaker: "Quill", portrait: "quill", tone: "quiet", text: "Road echoes lie." },
+      { speaker: "Mira", portrait: "mira", text: "You went pale, Quill." },
+      { speaker: "Quill", portrait: "quill", text: "Green light. Bad breakfast. Pick whichever asks fewer questions." },
+    ],
+  },
+  {
+    id: "vault_inscription",
+    lines: [
+      { speaker: "Inscription", text: "LET NO LIVING CHIME STAND WITHIN THE MERIDIAN CIRCUIT." },
+      { speaker: "Senna", portrait: "senna", text: "Living chime. That's what the roots call me." },
+      { speaker: "Mira", portrait: "mira", text: "An old metaphor, perhaps." },
+      { speaker: "Senna", portrait: "senna", text: "A metaphor doesn't know my childhood nickname." },
+      { speaker: "Talan", portrait: "talan", text: "We record the warning and move. The Vault is collapsing." },
+    ],
+  },
+  {
+    id: "gloamfang_pre",
+    lines: [
+      { speaker: "Gloamfang", text: "WARDEN. THE FIRST AXE RETURNS." },
+      { speaker: "Talan", portrait: "talan", text: "I have never been here." },
+      { speaker: "Gloamfang", text: "YOUR OATH HAS. YOUR OATH CUT DEEPER THAN IRON." },
+      { speaker: "Mira", portrait: "mira", text: "The Dawn Shard is inside its heartwood. Ready yourselves." },
+    ],
+  },
+  {
+    id: "gloamfang_post",
+    lines: [
+      { speaker: "Narration", text: "The ancient beast bows. A gold shard rises from its roots, surrounded by six small sigils." },
+      { speaker: "Senna", portrait: "senna", text: "Six paths. The shard is offering us different shapes." },
+      { speaker: "Quill", portrait: "quill", text: "Jobs. Old roadcraft. You wear one until it teaches you how to wear it back." },
+      { speaker: "Mira", portrait: "mira", text: "Then we learn every answer the old world left us." },
+      { speaker: "Savren", text: "Excellent. Bring the shard east. The Sunken Forge holds its twin." },
+      { speaker: "Talan", portrait: "talan", text: "Chancellor, the Vault called my oath an axe." },
+      { speaker: "Savren", text: "Ruins accuse the living because the dead cannot defend their context." },
+      { speaker: "Senna", portrait: "senna", text: "He makes cruelty sound like punctuation." },
+    ],
+  },
+  {
+    id: "cinder_arrival",
+    lines: [
+      { speaker: "Narration", text: "Cinderford's foundry bell rings without sound. Workers remember their families' names but not their faces." },
+      { speaker: "Fara", text: "The Forge flooded with emberwater. Chancellor Savren says the second shard will steady the Bell." },
+      { speaker: "Mira", portrait: "mira", text: "He ended the Sable Winter. If anyone understands the engine—" },
+      { speaker: "Senna", portrait: "senna", text: "Understanding is not permission." },
+      { speaker: "Talan", portrait: "talan", text: "We take the shard, then we make Savren answer in person." },
+      { speaker: "Quill", portrait: "quill", tone: "quiet", text: "Assuming the answer doesn't remember me first." },
+    ],
+  },
+  {
+    id: "forge_entry",
+    lines: [
+      { speaker: "Mira", portrait: "mira", text: "The murals show white fire pouring out of the Engine—not into it." },
+      { speaker: "Senna", portrait: "senna", text: "Then the Bell never protected Orison from the Ashen Quiet." },
+      { speaker: "Quill", portrait: "quill", text: "It caused it." },
+      { speaker: "Talan", portrait: "talan", text: "We do not know that yet." },
+      { speaker: "Senna", portrait: "senna", text: "You use duty like a door you can lock from the inside." },
+    ],
+  },
+  {
+    id: "brass_warden_pre",
+    lines: [
+      { speaker: "Brass Warden Orol", text: "PRODUCTION ORDER: ONE PERFECT TOMORROW. COST: ALL UNNECESSARY YESTERDAYS." },
+      { speaker: "Mira", portrait: "mira", text: "Who marked a life unnecessary?" },
+      { speaker: "Orol", text: "CHANCELLOR SAVREN. ORDER SEALED BY COURIER Q-17." },
+      { speaker: "Quill", portrait: "quill", text: "Don't look at me. Fight first." },
+    ],
+  },
+  {
+    id: "midpoint",
+    title: "ACT II · THE WHITE LIE",
+    lines: [
+      { speaker: "Narration", text: "The second shard joins the first. Senna is pulled between them by threads of white light." },
+      { speaker: "Senna", portrait: "senna", tone: "urgent", text: "Take them out! I can hear every town the Bell swallowed!" },
+      { speaker: "Mira", portrait: "mira", text: "The sequence is already singing. I can resolve it—" },
+      { speaker: "Savren", text: "Two dead chimes and one living key. Thank you, my faithful four." },
+      { speaker: "Narration", text: "Across Orison, noon turns ash-gray. Names lift from sleeping minds and stream toward a star above the capital." },
+      { speaker: "Savren", text: "The Ashen Quiet was never approaching. It is the cleansing heat of the Meridian Engine. Tonight, every memory will be safe because no uncertain life will own one." },
+      { speaker: "Mira", portrait: "mira", text: "You said the shards would stop it." },
+      { speaker: "Savren", text: "I said they would end loss. Precision matters, Mira." },
+      { speaker: "Quill", portrait: "quill", text: "I carried the order to Larkfall. Q-17. I thought it was an evacuation route." },
+      { speaker: "Senna", portrait: "senna", text: "Larkfall was my home." },
+      { speaker: "Talan", portrait: "talan", text: "My wardens sealed the west road. I never asked why the refugees had no memories." },
+      { speaker: "Senna", portrait: "senna", text: "All three of you helped make me an orphan, and now you made me his key." },
+    ],
+  },
+  {
+    id: "reconciliation",
+    lines: [
+      { speaker: "Narration", text: "At the edge of Emberfen, the party's campfire burns down to four separate coals." },
+      { speaker: "Quill", portrait: "quill", text: "I spent ten years turning guilt into jokes. If you want my knives, Senna, take them." },
+      { speaker: "Senna", portrait: "senna", text: "Dying useful would be easier for you. Live honest instead." },
+      { speaker: "Talan", portrait: "talan", text: "I obeyed because Savren made doubt sound like treason. I won't ask an oath to choose for me again." },
+      { speaker: "Mira", portrait: "mira", text: "I heard harmony and assumed it meant truth. I will listen for the voice that refuses the song." },
+      { speaker: "Senna", portrait: "senna", text: "I am not Larkfall's grave. I am not your absolution. I am Senna Vale, and I choose to finish this with you." },
+      { speaker: "Mira", portrait: "mira", text: "The Glasswaste kept a record of the first Engine cycle. We learn its counter-chime there—together." },
+    ],
+  },
+  {
+    id: "sidequest_start",
+    lines: [
+      { speaker: "Fara", text: "The Forge holds one emberglass lens. I can set it in Cinderford's flood-bell and keep two hundred homes above water." },
+      { speaker: "Fara", text: "Or I can forge it into an edge bright enough to cut the Meridian shell. I cannot do both." },
+      { speaker: "Senna", portrait: "senna", text: "Find the lens first. Then the choice belongs to the people carrying its cost." },
+    ],
+  },
+  {
+    id: "sidequest_saved",
+    lines: [
+      { speaker: "Fara", text: "The flood-bell is whole. Cinderford will still be here when dawn returns." },
+      { speaker: "Mira", portrait: "mira", text: "Listen—the town is answering the false Bell with its own small note." },
+      { speaker: "Senna", portrait: "senna", text: "That may matter more than any weapon." },
+    ],
+  },
+  {
+    id: "sidequest_blade",
+    lines: [
+      { speaker: "Fara", text: "The Edge of Noon is yours. My people are moving to the ridge before the emberwater rises." },
+      { speaker: "Talan", portrait: "talan", text: "We will bring them home." },
+      { speaker: "Fara", text: "Bring everyone a dawn first. Then we will discuss homes." },
+    ],
+  },
+  {
+    id: "mirage_arrival",
+    lines: [
+      { speaker: "Narration", text: "Mirage sits beneath a sky turned to blank parchment. Its mirrors show roads that history erased." },
+      { speaker: "Senna", portrait: "senna", text: "The Regent keeps the Engine's first memory beyond the eastern glass." },
+      { speaker: "Quill", portrait: "quill", text: "And if it shows Larkfall?" },
+      { speaker: "Senna", portrait: "senna", text: "Then you look. Looking is not the same as making it about you." },
+    ],
+  },
+  {
+    id: "glass_memory",
+    lines: [
+      { speaker: "Old Recording", text: "CYCLE ONE FAILED. THE ENGINE DOES NOT PRESERVE MEMORY; IT SEVERS MEMORY FROM THE LIFE THAT GIVES IT MEANING." },
+      { speaker: "Mira", portrait: "mira", text: "A perfect record of a laugh is not joy." },
+      { speaker: "Talan", portrait: "talan", text: "A map is not the road." },
+      { speaker: "Senna", portrait: "senna", text: "And an echo is not a life." },
+    ],
+  },
+  {
+    id: "mirror_regent_pre",
+    lines: [
+      { speaker: "Mirror Regent", text: "SENNA VALE: AN UNSTABLE COLLAGE OF LARKFALL REMNANTS. CONSENT TO CORRECTION." },
+      { speaker: "Senna", portrait: "senna", text: "Memory tells me where I came from. It does not get to choose where I go." },
+      { speaker: "Mirror Regent", text: "VARIANCE IS LOSS." },
+      { speaker: "Quill", portrait: "quill", text: "Variance is the part that lives." },
+    ],
+  },
+  {
+    id: "mirror_regent_post",
+    lines: [
+      { speaker: "Narration", text: "The Regent fractures. A counter-chime hides inside its last reflection." },
+      { speaker: "Larkfall Echo", text: "Senna? We kept your name safe." },
+      { speaker: "Senna", portrait: "senna", text: "Thank you. But I will carry it now." },
+      { speaker: "Mira", portrait: "mira", text: "May I record the counter-chime?" },
+      { speaker: "Senna", portrait: "senna", text: "You may. Thank you for asking." },
+      { speaker: "Talan", portrait: "talan", text: "The Starfall road is open. Savren waits at the Spire." },
+    ],
+  },
+  {
+    id: "star_camp",
+    title: "ACT III · NAMES AT DAWN",
+    lines: [
+      { speaker: "Narration", text: "At Last Camp, refugees remember the colors of their homes but not why they chose them." },
+      { speaker: "Refugee", text: "My shutters were blue. I know that. I cannot remember who loved blue." },
+      { speaker: "Mira", portrait: "mira", text: "I cannot promise the counter-chime will work." },
+      { speaker: "Talan", portrait: "talan", text: "Good. Promises should leave room for the people inside them." },
+      { speaker: "Quill", portrait: "quill", text: "If tomorrow survives, I'm delivering Savren's original order to every court in Orison." },
+      { speaker: "Senna", portrait: "senna", text: "And then?" },
+      { speaker: "Quill", portrait: "quill", text: "Then I keep living where the reply can find me." },
+    ],
+  },
+  {
+    id: "starfall_resolve",
+    lines: [
+      { speaker: "Savren", text: "Talan. You were a perfect warden once. Mira, my brightest listener. Quill, my swiftest hand. Senna, my missing archive." },
+      { speaker: "Talan", portrait: "talan", text: "I am done being praised for obedience." },
+      { speaker: "Mira", portrait: "mira", text: "Certainty is not consent." },
+      { speaker: "Quill", portrait: "quill", text: "A sealed order still has a hand carrying it. Mine." },
+      { speaker: "Senna", portrait: "senna", text: "No archive wrote me." },
+      { speaker: "Savren", text: "Then climb. Bring your imperfect answers to the only future that cannot die." },
+    ],
+  },
+  {
+    id: "savren_pre",
+    lines: [
+      { speaker: "Savren", text: "I can return every missing face. Every unsaid goodbye. Give Senna to the Engine, and loss becomes obsolete." },
+      { speaker: "Mira", portrait: "mira", text: "You preserved maps and burned the country beneath them." },
+      { speaker: "Savren", text: "And you opened the door." },
+      { speaker: "Mira", portrait: "mira", text: "Yes. I was wrong. You built a religion so you would never have to say those words." },
+      { speaker: "Senna", portrait: "senna", text: "A person can choose what memory never wrote. That is why your perfect copies are not alive." },
+      { speaker: "Savren", text: "Then demonstrate your uncertainty." },
+    ],
+  },
+  {
+    id: "savren_post",
+    lines: [
+      { speaker: "Savren", text: "Without me, the Engine will open. It has swallowed too much absence to stop." },
+      { speaker: "Talan", portrait: "talan", text: "Then live long enough to answer for feeding it." },
+      { speaker: "Narration", text: "Savren falls away from the throne. Behind him, the Meridian Bell unfolds into a burning mechanical star." },
+      { speaker: "Mira", portrait: "mira", text: "One breath. Restore your party, save if you wish, then touch the star. The counter-chime must survive all three shells." },
+    ],
+  },
+  {
+    id: "final_pre",
+    lines: [
+      { speaker: "Ashen Chime", text: "MEMORY IS SAFEST WHEN NOTHING LIVING MAY CHANGE IT." },
+      { speaker: "Senna", portrait: "senna", text: "Then safety is only another word for a tomb." },
+      { speaker: "Talan", portrait: "talan", text: "Say your names. Not for the Engine—for each other." },
+      { speaker: "Talan", portrait: "talan", text: "Talan Rook. I choose the doubt inside my duty." },
+      { speaker: "Mira", portrait: "mira", text: "Mira Ansel. I choose the voice outside my song." },
+      { speaker: "Quill", portrait: "quill", text: "Quill Fen. I choose the road back to what I harmed." },
+      { speaker: "Senna", portrait: "senna", text: "Senna Vale. I choose." },
+    ],
+  },
+  {
+    id: "final_phase_two",
+    lines: [
+      { speaker: "Narration", text: "The Chime's brass shell breaks. A white figure rises, rewinding every crack in the air." },
+      { speaker: "Meridian Eidolon", text: "IMPERFECTION DETECTED. RESTORING CERTAIN OUTCOME." },
+      { speaker: "Mira", portrait: "mira", text: "It can rewind wounds. Keep pressure on it; every repetition costs the Engine a memory." },
+    ],
+  },
+  {
+    id: "final_phase_three",
+    lines: [
+      { speaker: "Narration", text: "The Eidolon tears open. Inside is a dark star made from every life the Engine edited away." },
+      { speaker: "Hollow Star", text: "UNRECORDED LIVES HAVE NO CONTINUITY." },
+      { speaker: "Quill", portrait: "quill", text: "Continuity is overrated. Ask any road." },
+      { speaker: "Senna", portrait: "senna", text: "Counter-chime, together. We are not what it kept. We are what we choose next." },
+    ],
+  },
+  {
+    id: "ending_saved",
+    lines: [
+      { speaker: "Narration", text: "Cinderford's repaired flood-bell answers the Hollow Star. Its small, mortal note strips the Engine's final ward." },
+      { speaker: "Fara", text: "Hear us, capital. We are still here." },
+      { speaker: "Narration", text: "Four voices sound the counter-chime. The ash sky cracks, and ordinary dawn pours through." },
+      { speaker: "Savren", text: "There will be nothing perfect left of me." },
+      { speaker: "Senna", portrait: "senna", text: "Good. Live and find out who you are without certainty." },
+      { speaker: "Narration", text: "Six months later, Cinderford stands above calm emberwater. Its flood-bell bears no names—only fingerprints from everyone who rebuilt it." },
+      { speaker: "Talan", portrait: "talan", text: "I testified. The Warden oath now begins with a question: Who bears the cost?" },
+      { speaker: "Quill", portrait: "quill", text: "I delivered the Larkfall order to the public archive. I signed my real name." },
+      { speaker: "Mira", portrait: "mira", text: "The new song has rests in it. Places where another voice may enter." },
+      { speaker: "Senna", portrait: "senna", text: "My first blank journal. Page one: Senna Vale. Page two can wait." },
+      { speaker: "Narration", text: "At the next Bellwake festival, the rope is placed in Senna's hands." },
+      { speaker: "Senna", portrait: "senna", text: "First bell wakes the road. Second wakes the river. Third wakes whatever we choose next." },
+    ],
+  },
+  {
+    id: "ending_blade",
+    lines: [
+      { speaker: "Narration", text: "The Edge of Noon cuts through the Hollow Star's core. Far below, Cinderford's people watch emberwater take their empty homes." },
+      { speaker: "Fara", text: "A town is people before it is stone. Win us somewhere to return." },
+      { speaker: "Narration", text: "Four voices sound the counter-chime. The ash sky cracks, and ordinary dawn pours through." },
+      { speaker: "Savren", text: "There will be nothing perfect left of me." },
+      { speaker: "Senna", portrait: "senna", text: "Good. Live and answer for what you chose." },
+      { speaker: "Narration", text: "Six months later, Cinderford is rebuilt on the ridge. The Edge of Noon is melted into nails for its first schoolhouse." },
+      { speaker: "Talan", portrait: "talan", text: "I testified. Duty is no longer allowed to hide its cost." },
+      { speaker: "Quill", portrait: "quill", text: "I deliver rebuilding lists now. They are heavier than secret orders." },
+      { speaker: "Mira", portrait: "mira", text: "The new song leaves room for refusal." },
+      { speaker: "Senna", portrait: "senna", text: "My first blank journal. Page one: Senna Vale. Page two can wait." },
+      { speaker: "Narration", text: "At the next Bellwake festival, Senna rings the first ordinary bell Orison has heard in centuries." },
+    ],
+  },
+  {
+    id: "ending_none",
+    lines: [
+      { speaker: "Narration", text: "With no answer from Cinderford and no weapon of emberglass, the party endures the Hollow Star's full fury." },
+      { speaker: "Narration", text: "Four voices still find one counter-chime. The ash sky cracks, and ordinary dawn pours through." },
+      { speaker: "Savren", text: "There will be nothing perfect left of me." },
+      { speaker: "Senna", portrait: "senna", text: "Good. Live and answer for what you chose." },
+      { speaker: "Narration", text: "Cinderford's harbor is lost, though every resident reaches the ridge. Rebuilding begins with hard questions about choices postponed." },
+      { speaker: "Talan", portrait: "talan", text: "I testified. An unanswered cost is still a cost." },
+      { speaker: "Mira", portrait: "mira", text: "The new song leaves room for refusal—and for regret." },
+      { speaker: "Quill", portrait: "quill", text: "I stopped calling delay a kind of innocence." },
+      { speaker: "Senna", portrait: "senna", text: "My first blank journal. Page one: Senna Vale. Page two can wait." },
+      { speaker: "Narration", text: "At the next Bellwake festival, Senna rings a bell that holds no stolen names." },
+    ],
+  },
+];
+
+export const CUTSCENES: Record<string, Cutscene> = Object.fromEntries(
+  scenes.map((scene) => [scene.id, scene]),
+);
+
+const maps: GameMap[] = [
+  {
+    id: "lumenhollow", name: "Lumenhollow", region: "Brackenreach", regionNumber: 1, kind: "town", theme: "green",
+    rows: ["##################", "#....TT....TT....#", "#....TT..........#", "#..####....####..#", "#..#..#....#..#..#", "#..####....####..#", "#................#", "#......====......#", "#......=..=......#", "#......=..=......#", "########=#########"],
+    spawn: { x: 8, y: 9 },
+    exits: [{ x: 8, y: 10, to: "brackenreach", toX: 8, toY: 9, label: "Brackenreach road", requires: { flag: "briefed", equals: true }, blockedText: "Archivist Edda is waiting by the square before you leave." }],
+    npcs: [
+      { id: "edda", name: "Archivist Edda", x: 8, y: 7, color: "#d8c589", dialogue: ["The Hush Vault is north through Brackenreach."], alternateDialogue: [{ requires: { flag: "boss1_done", equals: true }, lines: ["A shard is not an answer. Keep asking what it unlocks."] }], eventId: "briefing", action: "none" },
+      { id: "pella", name: "Pella", x: 3, y: 6, color: "#e79e72", dialogue: ["Roadstock, tonics, and no questions about how often you fall over."], action: "shop", shopId: "lumen_shop" },
+      { id: "innkeeper_roo", name: "Roo", x: 14, y: 6, color: "#88c8b0", dialogue: ["Rest is not surrender. Beds are upstairs."], action: "inn" },
+      { id: "child_nilo", name: "Nilo", x: 5, y: 8, color: "#f2cc74", dialogue: ["Senna's shadow has little lights. I promised not to stare."], alternateDialogue: [{ requires: { flag: "midpoint_done", equals: true }, lines: ["Mum knows my name, but she forgot our secret whistle. Please bring it back."] }], action: "none" },
+      { id: "job_stone", name: "Dawn Reliquary", x: 12, y: 8, color: "#d9f0a3", dialogue: ["Six old sigils sleep inside the stone."], action: "job" },
+    ],
+    chests: [], events: [], encounterPool: undefined, objectiveHint: "Speak with Archivist Edda in the square.",
+  },
+  {
+    id: "brackenreach", name: "Brackenreach", region: "Brackenreach", regionNumber: 1, kind: "wild", theme: "green",
+    rows: ["##############=###", "#TT...T..~~...=..#", "#T....T..~~...=..#", "#T.====......==..#", "#..=..TTTT...=...#", "#..=....~~...=...#", "#..====.~~.===...#", "#.....=.~~.=.....#", "#.TT..======..TT.#", "#.......=........#", "########=#########"],
+    spawn: { x: 8, y: 9 },
+    exits: [
+      { x: 8, y: 10, to: "lumenhollow", toX: 8, toY: 9, label: "Lumenhollow" },
+      { x: 14, y: 0, to: "hush_vault", toX: 8, toY: 9, label: "Hush Vault" },
+      { x: 16, y: 3, to: "cinderford", toX: 1, toY: 5, label: "East road to Cinderford", requires: { flag: "boss1_done", equals: true }, blockedText: "The eastern root-gate is sealed. The Dawn Shard lies in the Hush Vault." },
+    ],
+    npcs: [{ id: "herbalist", name: "Road Herbalist", x: 4, y: 3, color: "#84b46a", dialogue: ["Fire wakes mosslings. Frost slows the thorn-hares. Old roads reward a prepared traveler."], action: "none" }],
+    chests: [{ id: "bracken_tonic", x: 2, y: 6, itemId: "moss_tonic", amount: 2 }, { id: "swift_pin_chest", x: 15, y: 8, itemId: "swift_pin", equipment: true }],
+    events: [{ id: "bracken_foreshadow_event", x: 11, y: 6, trigger: "step", cutsceneId: "bracken_foreshadow", once: true, setFlags: { bracken_memory: true } }],
+    encounterPool: [["mossling", "bramble_hare"], ["road_crow", "mossling", "mossling"], ["mire_slime", "whisper_wisp"], ["tin_jackal", "road_crow"]], encounterRate: 0.13,
+    objectiveHint: "Travel north to the Hush Vault.",
+  },
+  {
+    id: "hush_vault", name: "Hush Vault", region: "Brackenreach", regionNumber: 1, kind: "dungeon", theme: "vault",
+    rows: ["##################", "#................#", "#..####....####..#", "#..#..........#..#", "#..#.~~....~~.#..#", "#....~~.==.~~....#", "#..#....==....#..#", "#..####.==.####..#", "#......====......#", "#.......==.......#", "########=#########"],
+    spawn: { x: 8, y: 9 }, exits: [{ x: 8, y: 10, to: "brackenreach", toX: 14, toY: 1, label: "Brackenreach" }],
+    npcs: [],
+    chests: [{ id: "vault_mossmail", x: 2, y: 8, itemId: "moss_mail", equipment: true }, { id: "vault_brightwater", x: 15, y: 8, itemId: "brightwater", amount: 2 }, { id: "vault_copperbell", x: 15, y: 3, itemId: "copper_bell", equipment: true }],
+    events: [
+      { id: "vault_warning", x: 5, y: 3, trigger: "interact", cutsceneId: "vault_inscription", once: true, setFlags: { warning_seen: true } },
+      { id: "gloamfang_event", x: 8, y: 1, trigger: "step", cutsceneId: "gloamfang_pre", bossId: "gloamfang", afterCutsceneId: "gloamfang_post", once: true, requires: [{ flag: "warning_seen", equals: true }], setFlags: { boss1_done: true, jobs_unlocked: true } },
+    ],
+    encounterPool: [["mire_slime", "mossling"], ["tin_jackal", "whisper_wisp"], ["bramble_hare", "road_crow", "road_crow"]], encounterRate: 0.16,
+    objectiveHint: "Read the silver inscription, then confront the Root-Rememberer.",
+  },
+  {
+    id: "cinderford", name: "Cinderford", region: "Emberfen", regionNumber: 2, kind: "town", theme: "ember",
+    rows: ["##################", "#....##....##....#", "#....##....##....#", "#................#", "#..####....####..#", "=................#", "#..####....####..#", "#................#", "#......====......#", "#.......=........#", "########=#########"],
+    spawn: { x: 1, y: 5 }, exits: [
+      { x: 0, y: 5, to: "brackenreach", toX: 15, toY: 3, label: "West road" },
+      { x: 8, y: 10, to: "emberfen", toX: 8, toY: 9, label: "Emberfen" },
+    ],
+    npcs: [
+      { id: "fara", name: "Engineer Fara", x: 8, y: 8, color: "#ef9b54", dialogue: ["The Forge lies across Emberfen. Bring back the second shard."], alternateDialogue: [{ requires: { flag: "midpoint_done", equals: true }, lines: ["There is still one emberglass lens in the Forge. It could save this town—or arm you."] }], action: "sidequest", eventId: "cinder_choice" },
+      { id: "coal_cord", name: "Tovin", x: 3, y: 3, color: "#d9aa77", dialogue: ["Coal, cord, steel, and things that keep heroes breathing."], action: "shop", shopId: "cinder_shop" },
+      { id: "cinder_inn", name: "Mae", x: 14, y: 3, color: "#e3c3a1", dialogue: ["The cots are warm even when the bell is not."], action: "inn" },
+      { id: "worker_ina", name: "Foundry Worker", x: 5, y: 7, color: "#ad745d", dialogue: ["The Engine eats coal, they said. Then why did my wife's face go missing?"], action: "none" },
+      { id: "job_anvil", name: "Six-Sigil Anvil", x: 12, y: 7, color: "#ffcb69", dialogue: ["The anvil hums with six possible callings."], action: "job" },
+    ],
+    chests: [],
+    events: [{ id: "cinder_arrival_event", x: 1, y: 5, trigger: "step", cutsceneId: "cinder_arrival", once: true, requires: [{ flag: "boss1_done", equals: true }], setFlags: { cinder_arrived: true } }],
+    objectiveHint: "Cross Emberfen and recover the shard from the Sunken Forge.",
+  },
+  {
+    id: "emberfen", name: "Emberfen", region: "Emberfen", regionNumber: 2, kind: "wild", theme: "ember",
+    rows: ["##############=###", "#..~~....~~...=..#", "#..~~.==.~~...=..#", "#.....==.....===.#", "#..~~.==.~~......#", "#..~~....~~..~~..#", "#...===..==..~~..#", "#...=....==......#", "#...======......=#", "#.......=........#", "########=#########"],
+    spawn: { x: 8, y: 9 }, exits: [
+      { x: 8, y: 10, to: "cinderford", toX: 8, toY: 9, label: "Cinderford" },
+      { x: 14, y: 0, to: "sunken_forge", toX: 8, toY: 9, label: "Sunken Forge", requires: { flag: "cinder_arrived", equals: true } },
+      { x: 16, y: 8, to: "mirage", toX: 1, toY: 5, label: "Glass road", requires: { flag: "reconciled", equals: true }, blockedText: "The party cannot go on while the truth between them remains unanswered." },
+    ],
+    npcs: [{ id: "fen_scout", name: "Fen Scout", x: 5, y: 6, color: "#d7a468", dialogue: ["Frost magic cracks coal beetles. Storm magic tangles brass gears."], action: "none" }],
+    chests: [{ id: "fen_wakeleaf", x: 2, y: 3, itemId: "wake_leaf", amount: 2 }, { id: "fen_ashmantle", x: 14, y: 6, itemId: "ash_mantle", equipment: true }],
+    events: [{ id: "reconciliation_event", x: 11, y: 7, trigger: "step", cutsceneId: "reconciliation", once: true, requires: [{ flag: "midpoint_done", equals: true }], setFlags: { reconciled: true } }],
+    encounterPool: [["coal_beetle", "cinder_imp"], ["smog_bat", "smog_bat", "brass_mite"], ["furnace_hound", "coal_beetle"], ["drowned_bell", "cinder_imp"]], encounterRate: 0.14,
+    objectiveHint: "Reach the Sunken Forge; after the reversal, find one another at the eastern campfire.",
+  },
+  {
+    id: "sunken_forge", name: "Sunken Forge", region: "Emberfen", regionNumber: 2, kind: "dungeon", theme: "forge",
+    rows: ["##################", "#................#", "#..####....####..#", "#..#..======..#..#", "#..#..=~~~~=..#..#", "#.....=~~~~=.....#", "#.###.======.###.#", "#................#", "#....####.===....#", "#.......==.......#", "########=#########"],
+    spawn: { x: 8, y: 9 }, exits: [{ x: 8, y: 10, to: "emberfen", toX: 14, toY: 1, label: "Emberfen" }], npcs: [],
+    chests: [{ id: "forge_crook", x: 2, y: 7, itemId: "cinder_crook", equipment: true }, { id: "forge_wake", x: 15, y: 7, itemId: "wake_leaf", amount: 2 }, { id: "forge_emberglass", x: 13, y: 8, itemId: "emberglass", equipment: true }],
+    events: [
+      { id: "forge_entry_event", x: 9, y: 8, trigger: "step", cutsceneId: "forge_entry", once: true, setFlags: { forge_seen: true } },
+      { id: "brass_warden_event", x: 8, y: 1, trigger: "step", cutsceneId: "brass_warden_pre", bossId: "brass_warden", afterCutsceneId: "midpoint", once: true, requires: [{ flag: "forge_seen", equals: true }], setFlags: { boss2_done: true, midpoint_done: true } },
+    ],
+    encounterPool: [["brass_mite", "coal_beetle"], ["drowned_bell", "smog_bat"], ["furnace_hound", "cinder_imp", "cinder_imp"]], encounterRate: 0.17,
+    objectiveHint: "Climb the flooded assembly floor and face its final foreman.",
+  },
+  {
+    id: "mirage", name: "Mirage", region: "Glasswaste", regionNumber: 3, kind: "town", theme: "glass",
+    rows: ["##################", "#....##....##....#", "#................#", "#..::::....::::..#", "#..####....####..#", "=................=", "#..####....####..#", "#..::::....::::..#", "#................#", "#.......==.......#", "########=#########"],
+    spawn: { x: 1, y: 5 }, exits: [
+      { x: 0, y: 5, to: "emberfen", toX: 15, toY: 8, label: "Emberfen road" },
+      { x: 17, y: 5, to: "glasswaste", toX: 1, toY: 9, label: "Eastern glass" },
+    ],
+    npcs: [
+      { id: "mirror_shop", name: "Orris", x: 3, y: 2, color: "#c6a9d5", dialogue: ["Every item here is real. The prices may be a mirage."], action: "shop", shopId: "mirage_shop" },
+      { id: "mirage_inn", name: "Lio", x: 14, y: 2, color: "#e0c6a2", dialogue: ["Sleep with the mirrors covered. Dreams are crowded lately."], action: "inn" },
+      { id: "registry_clerk", name: "Registry Clerk", x: 6, y: 8, color: "#a9c4d8", dialogue: ["The past is evidence, not instruction. Savren reversed those words."], action: "none" },
+      { id: "glass_job", name: "Prismatic Sigil", x: 12, y: 8, color: "#e3c9ff", dialogue: ["Six silhouettes wait inside your reflection."], action: "job" },
+    ],
+    chests: [], events: [{ id: "mirage_arrival_event", x: 1, y: 5, trigger: "step", cutsceneId: "mirage_arrival", once: true, setFlags: { mirage_arrived: true } }],
+    objectiveHint: "Seek the first Engine record beyond the eastern glass.",
+  },
+  {
+    id: "glasswaste", name: "Glasswaste", region: "Glasswaste", regionNumber: 3, kind: "sanctum", theme: "glass",
+    rows: ["##################", "#::::::....::::::#", "#::..::....::..::#", "#::..===..===..::#", "#::::=......=::::#", "#....=..~~..=....#", "#..===..~~..===..#", "#..=..........=..#", "#..=..::::::..=..#", "=..=====..=====..#", "##################"],
+    spawn: { x: 1, y: 9 }, exits: [
+      { x: 0, y: 9, to: "mirage", toX: 16, toY: 5, label: "Mirage" },
+      { x: 16, y: 1, to: "starfall_camp", toX: 1, toY: 5, label: "Starfall road", requires: { flag: "boss3_done", equals: true }, blockedText: "A mirror seal covers the Starfall road." },
+    ],
+    npcs: [], chests: [{ id: "glass_prismstaff", x: 3, y: 2, itemId: "prism_staff", equipment: true }, { id: "glass_sunfruit", x: 14, y: 2, itemId: "sunfruit", amount: 2 }, { id: "glass_memoryknot", x: 8, y: 7, itemId: "memory_knot", equipment: true }],
+    events: [
+      { id: "glass_record_event", x: 8, y: 4, trigger: "interact", cutsceneId: "glass_memory", once: true, setFlags: { record_seen: true } },
+      { id: "mirror_regent_event", x: 14, y: 1, trigger: "step", cutsceneId: "mirror_regent_pre", bossId: "mirror_regent", afterCutsceneId: "mirror_regent_post", once: true, requires: [{ flag: "record_seen", equals: true }], setFlags: { boss3_done: true, counter_chime: true } },
+    ],
+    encounterPool: [["glass_scorpion", "dune_kestrel"], ["mirage_shade", "prism_ooze"], ["salt_revenant", "lens_wasp"], ["glass_scorpion", "lens_wasp", "dune_kestrel"]], encounterRate: 0.15,
+    objectiveHint: "Read the central record, then challenge the Mirror Regent.",
+  },
+  {
+    id: "starfall_camp", name: "Last Camp", region: "Starfall Crown", regionNumber: 4, kind: "town", theme: "star",
+    rows: ["##################", "#....^^....^^....#", "#................#", "#..####....####..#", "#................#", "=................#", "#................#", "#..****....****..#", "#......====......#", "#.......=........#", "########=#########"],
+    spawn: { x: 1, y: 5 }, exits: [
+      { x: 0, y: 5, to: "glasswaste", toX: 15, toY: 1, label: "Glasswaste" },
+      { x: 8, y: 10, to: "starfall", toX: 8, toY: 9, label: "Starfall ascent", requires: { flag: "star_camp_seen", equals: true } },
+    ],
+    npcs: [
+      { id: "quartermaster", name: "Quartermaster Ren", x: 3, y: 2, color: "#9bb8ce", dialogue: ["Last shop before the end of the world. Returns accepted tomorrow."], action: "shop", shopId: "last_shop" },
+      { id: "camp_medic", name: "Camp Medic", x: 14, y: 2, color: "#d8b89d", dialogue: ["I can give you one peaceful minute. Use it."], action: "inn" },
+      { id: "refugee", name: "Refugee", x: 5, y: 7, color: "#a9a6bb", dialogue: ["My shutters were blue. I cannot remember who loved blue."], alternateDialogue: [{ requires: { flag: "sidequest_choice", equals: "saved" }, lines: ["Cinderford's little bell is still ringing. I remember why we built it."] }, { requires: { flag: "sidequest_choice", equals: "blade" }, lines: ["Fara's people reached the ridge. They watched the water take the town without looking away."] }], action: "none" },
+      { id: "star_job", name: "Fallen Jobstone", x: 12, y: 7, color: "#cbd8ff", dialogue: ["Every calling you learned waits for one final choice."], action: "job" },
+    ],
+    chests: [], events: [{ id: "star_camp_event", x: 1, y: 5, trigger: "step", cutsceneId: "star_camp", once: true, setFlags: { star_camp_seen: true } }],
+    objectiveHint: "Prepare, then climb Starfall toward the Astral Spire.",
+  },
+  {
+    id: "starfall", name: "Starfall Crown", region: "Starfall Crown", regionNumber: 4, kind: "wild", theme: "star",
+    rows: ["#########=########", "#..^^....=....^^.#", "#..^^.===+===.^^.#", "#.....=..*..=....#", "#.^^..=..*..=^^..#", "#.....=..*..=....#", "#..===+=====+===.#", "#..=..*..*..*..=.#", "#..=..******...=.#", "#.......=........#", "########=#########"],
+    spawn: { x: 8, y: 9 }, exits: [
+      { x: 8, y: 10, to: "starfall_camp", toX: 8, toY: 9, label: "Last Camp" },
+      { x: 9, y: 0, to: "astral_spire", toX: 8, toY: 9, label: "Astral Spire", requires: { flag: "final_resolve", equals: true }, blockedText: "The Spire answers only when all four voices name their choice." },
+    ],
+    npcs: [{ id: "wounded_warden", name: "Wounded Warden", x: 4, y: 3, color: "#8293ab", dialogue: ["Savren ended a war. I thought that meant he could not begin a worse one."], action: "none" }],
+    chests: [{ id: "star_starbreaker", x: 14, y: 6, itemId: "starbreaker", equipment: true }, { id: "star_cometplate", x: 2, y: 6, itemId: "comet_plate", equipment: true }, { id: "star_phoenix", x: 15, y: 8, itemId: "phoenix_chime", amount: 2 }],
+    events: [{ id: "starfall_resolve_event", x: 9, y: 3, trigger: "step", cutsceneId: "starfall_resolve", once: true, setFlags: { final_resolve: true } }],
+    encounterPool: [["starling_mote", "gravity_wolf"], ["pale_automaton", "rift_eel"], ["comet_stag", "starling_mote"], ["choir_husk", "rift_eel", "starling_mote"]], encounterRate: 0.16,
+    objectiveHint: "Cross the star bridges and answer Savren's final summons.",
+  },
+  {
+    id: "astral_spire", name: "Astral Spire", region: "Starfall Crown", regionNumber: 4, kind: "dungeon", theme: "spire",
+    rows: ["##################", "#.......*........#", "#..****.*.****...#", "#..*....*....*...#", "#..*..*****..*...#", "#..*....*....*...#", "#..****.*.****...#", "#.......*........#", "#..************..#", "#.......==.......#", "########=#########"],
+    spawn: { x: 8, y: 9 }, exits: [{ x: 8, y: 10, to: "starfall", toX: 9, toY: 1, label: "Starfall Crown" }],
+    npcs: [{ id: "spire_save", name: "Last Quiet", x: 11, y: 8, color: "#f1e7ff", dialogue: ["The air is still enough to hold a save. Rest, prepare, and choose when to touch the star."], action: "save" }],
+    chests: [{ id: "spire_star_draught", x: 3, y: 8, itemId: "star_draught", amount: 3 }, { id: "spire_phoenix", x: 14, y: 8, itemId: "phoenix_chime", amount: 2 }],
+    events: [
+      { id: "savren_event", x: 8, y: 5, trigger: "step", cutsceneId: "savren_pre", bossId: "savren", afterCutsceneId: "savren_post", once: true, setFlags: { boss4_done: true } },
+      { id: "final_event", x: 8, y: 1, trigger: "step", cutsceneId: "final_pre", bossId: "final", once: true, requires: [{ flag: "boss4_done", equals: true }], setFlags: { final_done: true } },
+    ],
+    encounterPool: [["pale_automaton", "choir_husk"], ["rift_eel", "starling_mote", "starling_mote"], ["comet_stag", "choir_husk"]], encounterRate: 0.14,
+    objectiveHint: "Defeat Savren, rest at the Last Quiet, then touch the burning star.",
+  },
+];
+
+export const MAPS: Record<string, GameMap> = Object.fromEntries(maps.map((map) => [map.id, map]));
